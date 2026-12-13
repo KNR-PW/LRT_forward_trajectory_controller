@@ -279,7 +279,6 @@ TEST_F(TrajectoryInterpolationTest, two_point_trajectory)
   rclcpp::executors::MultiThreadedExecutor executor;
 
   std::vector<rclcpp::Parameter> params;
-  params.emplace_back("open_loop_control", true);
 
   SetUpAndActivateTrajectoryController(executor, params);
 
@@ -332,7 +331,6 @@ TEST_F(TrajectoryInterpolationTest, three_point_with_velocities)
   rclcpp::executors::MultiThreadedExecutor executor;
 
   std::vector<rclcpp::Parameter> params;
-  params.emplace_back("open_loop_control", true);
 
   SetUpAndActivateTrajectoryController(executor, params);
 
@@ -386,7 +384,6 @@ TEST_F(TrajectoryInterpolationTest, trajectory_with_efforts)
   rclcpp::executors::MultiThreadedExecutor executor;
 
   std::vector<rclcpp::Parameter> params;
-  params.emplace_back("open_loop_control", true);
 
   SetUpAndActivateTrajectoryController(executor, params);
 
@@ -452,7 +449,6 @@ TEST_F(TrajectoryInterpolationTest, multi_segment_full_spec)
   rclcpp::executors::MultiThreadedExecutor executor;
 
   std::vector<rclcpp:: Parameter> params;
-  params. emplace_back("open_loop_control", true);
 
   SetUpAndActivateTrajectoryController(executor, params);
 
@@ -565,7 +561,6 @@ TEST_F(TrajectoryInterpolationTest, s_curve_motion)
   rclcpp::executors::MultiThreadedExecutor executor;
 
   std::vector<rclcpp::Parameter> params;
-  params.emplace_back("open_loop_control", true);
 
   SetUpAndActivateTrajectoryController(executor, params);
 
@@ -619,7 +614,6 @@ TEST_F(TrajectoryInterpolationTest, return_motion_with_effort)
   rclcpp::executors:: MultiThreadedExecutor executor;
 
   std::vector<rclcpp::Parameter> params;
-  params.emplace_back("open_loop_control", true);
 
   SetUpAndActivateTrajectoryController(executor, params);
 
@@ -681,7 +675,6 @@ TEST_F(TrajectoryInterpolationTest, position_effort_command_only)
 
   rclcpp::executors::MultiThreadedExecutor executor;
   std::vector<rclcpp::Parameter> params;
-  params.emplace_back("open_loop_control", true);
 
   SetUpAndActivateTrajectoryController(executor, params);
 
@@ -745,7 +738,6 @@ TEST_F(TrajectoryInterpolationTest, input_pos_effort_no_vel_msg)
 
   rclcpp::executors::MultiThreadedExecutor executor;
   std::vector<rclcpp::Parameter> params;
-  params.emplace_back("open_loop_control", true);
 
   SetUpAndActivateTrajectoryController(executor, params);
 
@@ -802,7 +794,6 @@ TEST_F(TrajectoryInterpolationTest, dynamic_wave_trajectory)
 
   rclcpp::executors::MultiThreadedExecutor executor;
   std::vector<rclcpp::Parameter> params;
-  params.emplace_back("open_loop_control", true);
 
   SetUpAndActivateTrajectoryController(executor, params);
 
@@ -879,7 +870,6 @@ TEST_F(TrajectoryInterpolationTest, delayed_first_point_interpolation)
 
   rclcpp::executors::MultiThreadedExecutor executor;
   std::vector<rclcpp::Parameter> params;
-  params.emplace_back("open_loop_control", true);
 
   SetUpAndActivateTrajectoryController(executor, params);
 
