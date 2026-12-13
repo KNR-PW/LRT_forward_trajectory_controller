@@ -60,15 +60,12 @@ tl::expected<void, std::string> state_interface_type_combinations(
   auto const & interface_types = parameter.as_string_array();
 
   // Valid combinations are
-  // 1. position [velocity, [acceleration]]
+  // 1. position
+  // 2. position velocity
 
-  if (
-    rsl::contains<std::vector<std::string>>(interface_types, "velocity") &&
-    !rsl::contains<std::vector<std::string>>(interface_types, "position"))
+  if (!rsl::contains<std::vector<std::string>>(interface_types, "position"))
   {
-    return tl::make_unexpected(
-      "'velocity' state interface cannot be used if 'position' interface "
-      "is missing.");
+    return tl::make_unexpected("'position' state interface is required.");
   }
 
   return {};

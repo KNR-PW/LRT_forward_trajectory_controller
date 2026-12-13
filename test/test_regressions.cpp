@@ -291,3 +291,16 @@ TEST_F(RegressionTest, rejects_trajectories_without_positions_with_no_interpolat
   EXPECT_FALSE(traj_controller_->validate_trajectory_msg(
     *trajectory({point(1.0, {}, {0.1, 0.1, 0.1})})));
 }
+
+//=============================================================================
+// Empty state_interfaces were accepted, but the position state is needed to start the
+// interpolation of a new trajectory
+//=============================================================================
+TEST_F(RegressionTest, requires_position_state_interface)
+{
+  command_interface_types_ = {"position"};
+  EXPECT_EQ(
+    SetUpTrajectoryControllerLocal(
+      {rclcpp::Parameter("state_interfaces", std::vector<std::string>{})}),
+    controller_interface::return_type::ERROR);
+}
