@@ -409,8 +409,8 @@ controller_interface::CallbackReturn JointForwardTrajectoryController::on_config
 
   if (params_.joints.empty())
   {
-    // TODO(destogl): is this correct? Can we really move-on if no joint names are not provided?
-    RCLCPP_WARN(logger, "'joints' parameter is empty.");
+    RCLCPP_ERROR(logger, "'joints' parameter is empty.");
+    return CallbackReturn::FAILURE;
   }
 
   if (params_.command_interfaces.empty())

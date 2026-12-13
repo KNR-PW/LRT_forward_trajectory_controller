@@ -352,3 +352,16 @@ TEST(TrajectoryRegressionTest, keeps_boundary_effort_when_sample_time_is_outside
   EXPECT_NEAR(output.positions[0], 0.0, EPS);
   EXPECT_NEAR(output.effort[0], 1.0, EPS);
 }
+
+//=============================================================================
+// Empty joints passed configuration and then command_interface_configuration() called
+// std::exit(), killing the whole controller_manager
+//=============================================================================
+TEST_F(RegressionTest, configure_fails_with_empty_joints)
+{
+  command_interface_types_ = {"position"};
+  joint_names_.clear();
+  ASSERT_EQ(SetUpTrajectoryControllerLocal(), controller_interface::return_type::OK);
+  EXPECT_EQ(
+    traj_controller_->get_node()->configure().id(), State::PRIMARY_STATE_UNCONFIGURED);
+}
