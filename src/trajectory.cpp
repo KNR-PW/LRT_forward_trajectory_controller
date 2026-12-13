@@ -206,12 +206,12 @@ void Trajectory::interpolate_between_points(
   if (duration_so_far.seconds() < 0.0)
   {
     duration_so_far = rclcpp::Duration::from_seconds(0.0);
-    has_velocity  = has_effort=false;
+    has_velocity = false;
   }
   if (duration_so_far.seconds() > duration_btwn_points.seconds())
   {
     duration_so_far = duration_btwn_points;
-    has_velocity  = has_effort=false;
+    has_velocity = false;
   }
 
   double t[6];

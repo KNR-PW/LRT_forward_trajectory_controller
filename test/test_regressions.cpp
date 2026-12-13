@@ -326,3 +326,29 @@ TEST_F(RegressionTest, interpolates_from_activation_time_after_activating_again)
   run(100.0, 100.5);
   EXPECT_NEAR(joint_pos_[0], 1.5, EPS);
 }
+
+//=============================================================================
+// Effort was set to zero instead of the segment boundary value when the sample time was
+// outside of the segment (e.g. query_state for a time before the trajectory)
+//=============================================================================
+TEST(TrajectoryRegressionTest, keeps_boundary_effort_when_sample_time_is_outside_segment)
+{
+  joint_forward_trajectory_controller::Trajectory trajectory;
+  JointTrajectoryPoint state_a, state_b, output;
+  state_a.positions = {0.0};
+  state_a.effort = {1.0};
+  state_b.positions = {1.0};
+  state_b.effort = {3.0};
+  const auto time_a = RegressionTest::ros_time(10.0);
+  const auto time_b = RegressionTest::ros_time(11.0);
+
+  trajectory.interpolate_between_points(
+    time_a, state_a, time_b, state_b, RegressionTest::ros_time(12.0), output);
+  EXPECT_NEAR(output.positions[0], 1.0, EPS);
+  EXPECT_NEAR(output.effort[0], 3.0, EPS);
+
+  trajectory.interpolate_between_points(
+    time_a, state_a, time_b, state_b, RegressionTest::ros_time(9.0), output);
+  EXPECT_NEAR(output.positions[0], 0.0, EPS);
+  EXPECT_NEAR(output.effort[0], 1.0, EPS);
+}
