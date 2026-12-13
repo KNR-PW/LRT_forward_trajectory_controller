@@ -221,7 +221,6 @@ controller_interface::return_type JointForwardTrajectoryController::update(
       const bool before_last_point = end_segment_itr != traj_external_point_ptr_->end();
 
       // have we reached the end, are not holding position, and is a timeout configured?
-      // Check independently of other tolerances
       if (
         !before_last_point && !rt_is_holding_ && cmd_timeout_ > 0.0 &&
         time_difference > cmd_timeout_)

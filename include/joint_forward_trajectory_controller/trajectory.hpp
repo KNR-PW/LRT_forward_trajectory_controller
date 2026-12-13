@@ -49,8 +49,6 @@ public:
    * Example: if we receive a new trajectory message and it's first point is 0.5 seconds
    * from the current one, we call this function to log the current state, then
    * append/replace the current trajectory
-   * \param joints_angle_wraparound Vector of boolean where true value corresponds to a joint that
-   * wrap around (ie. is continuous).
    */
   void set_point_before_trajectory_msg(
     const rclcpp::Time & current_time,
