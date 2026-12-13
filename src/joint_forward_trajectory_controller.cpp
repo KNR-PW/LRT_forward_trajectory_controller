@@ -135,8 +135,6 @@ controller_interface::return_type JointForwardTrajectoryController::update(
   }
   auto logger = this->get_node()->get_logger();
 
-  read_state_from_state_interfaces(state_current_);
-
   // update dynamic parameters
   if (param_listener_->is_old(params_))
   {
