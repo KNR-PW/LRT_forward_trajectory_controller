@@ -264,3 +264,30 @@ TEST_F(RegressionTest, interpolates_effort_from_zero_when_effort_command_is_nan)
     EXPECT_NEAR(joint_eff_[i], 1.0, EPS);
   }
 }
+
+//=============================================================================
+// With allow_integration_in_goal_trajectories, points without positions and velocities (effort
+// only) were accepted, although positions cannot be deduced from them (out of bounds access)
+//=============================================================================
+TEST_F(RegressionTest, rejects_trajectories_that_cannot_be_integrated)
+{
+  command_interface_types_ = {"position", "effort"};
+  SetUpAndActivateTrajectoryController(
+    executor_, {rclcpp::Parameter("allow_integration_in_goal_trajectories", true)});
+
+  EXPECT_FALSE(traj_controller_->validate_trajectory_msg(
+    *trajectory({point(1.0, {}, {}, {1.0, 1.0, 1.0})})));
+  EXPECT_TRUE(traj_controller_->validate_trajectory_msg(
+    *trajectory({point(1.0, {}, {0.1, 0.1, 0.1})})));
+}
+
+TEST_F(RegressionTest, rejects_trajectories_without_positions_with_no_interpolation)
+{
+  command_interface_types_ = {"position"};
+  SetUpAndActivateTrajectoryController(
+    executor_, {rclcpp::Parameter("allow_integration_in_goal_trajectories", true),
+                rclcpp::Parameter("interpolation_method", "none")});
+
+  EXPECT_FALSE(traj_controller_->validate_trajectory_msg(
+    *trajectory({point(1.0, {}, {0.1, 0.1, 0.1})})));
+}

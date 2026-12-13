@@ -989,13 +989,21 @@ bool JointForwardTrajectoryController::validate_trajectory_msg(
     // This currently supports only position, velocity and effort inputs
     if (params_.allow_integration_in_goal_trajectories)
     {
-      if (
-        points[i].positions.empty() && points[i].velocities.empty() &&
-        points[i].effort.empty())
+      if (points[i].positions.empty() && points[i].velocities.empty())
       {
         RCLCPP_ERROR(
           get_node()->get_logger(),
-          "The given trajectory has no position, velocity, or effort points.");
+          "The given trajectory has no position or velocity points.");
+        return false;
+      }
+      if (
+        interpolation_method_ == interpolation_methods::InterpolationMethod::NONE &&
+        points[i].positions.empty())
+      {
+        RCLCPP_ERROR(
+          get_node()->get_logger(),
+          "The given trajectory has no position points, which are required with 'none' "
+          "interpolation.");
         return false;
       }
       const bool position_error =
