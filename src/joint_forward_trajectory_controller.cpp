@@ -1040,7 +1040,13 @@ std::shared_ptr<trajectory_msgs::msg::JointTrajectory>
 JointForwardTrajectoryController::set_hold_position()
 {
   // Command to stay at current position
-  hold_position_msg_ptr_->points[0].positions = last_commanded_state_.positions;
+  auto & hold_point = hold_position_msg_ptr_->points[0];
+  hold_point.positions = last_commanded_state_.positions;
+  // set_success_trajectory_point() may have left velocities and effort here
+  hold_point.velocities.assign(has_velocity_command_interface_ ? dof_ : 0, 0.0);
+  hold_point.accelerations.clear();
+  hold_point.effort.assign(has_effort_command_interface_ ? dof_ : 0, 0.0);
+  hold_point.time_from_start = rclcpp::Duration(0, 0);
 
   rt_is_holding_ = true;
 

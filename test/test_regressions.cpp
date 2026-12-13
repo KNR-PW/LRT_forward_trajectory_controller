@@ -219,3 +219,30 @@ TEST_F(RegressionTest, query_state_does_not_change_executed_trajectory)
   run(11.51, 11.51);
   EXPECT_NEAR(joint_pos_[0], 1.51, EPS);
 }
+
+//=============================================================================
+// Hold position message kept velocities and effort of the last successful goal point
+//=============================================================================
+TEST_F(RegressionTest, hold_position_has_no_velocity_and_effort_after_success)
+{
+  command_interface_types_ = {"position", "velocity", "effort"};
+  SetUpAndActivateTrajectoryController(executor_);
+
+  send(trajectory(
+    {point(0.5, {1.0, 2.0, 3.0}),
+     point(1.0, {1.5, 2.5, 3.5}, {0.5, 0.5, 0.5}, {2.0, 2.0, 2.0})}));
+  run(10.0, 11.5);
+
+  traj_controller_->set_success_trajectory_point();
+  const auto hold_point = traj_controller_->set_hold_position()->points.at(0);
+
+  ASSERT_EQ(hold_point.positions.size(), 3u);
+  ASSERT_EQ(hold_point.velocities.size(), 3u);
+  ASSERT_EQ(hold_point.effort.size(), 3u);
+  for (size_t i = 0; i < 3; ++i)
+  {
+    EXPECT_NEAR(hold_point.positions[i], 1.5 + static_cast<double>(i), EPS);
+    EXPECT_EQ(hold_point.velocities[i], 0.0);
+    EXPECT_EQ(hold_point.effort[i], 0.0);
+  }
+}
