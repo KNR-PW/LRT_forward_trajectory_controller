@@ -32,6 +32,10 @@ generate_parameter_library(joint_forward_trajectory_controller_parameters
   src/joint_forward_trajectory_controller_parameters.yaml
   include/joint_forward_trajectory_controller/validate_jtc_parameters.hpp
 )
+# generate_parameter_library copies the validation header only at configure time
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/joint_forward_trajectory_controller/validate_jtc_parameters.hpp
+)
 
 add_library(joint_forward_trajectory_controller SHARED
   src/joint_forward_trajectory_controller.cpp
