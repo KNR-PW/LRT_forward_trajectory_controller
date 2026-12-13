@@ -32,6 +32,10 @@ generate_parameter_library(joint_forward_trajectory_controller_parameters
   src/joint_forward_trajectory_controller_parameters.yaml
   include/joint_forward_trajectory_controller/validate_jtc_parameters.hpp
 )
+# generate_parameter_library copies the validation header only at configure time
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/joint_forward_trajectory_controller/validate_jtc_parameters.hpp
+)
 
 add_library(joint_forward_trajectory_controller SHARED
   src/joint_forward_trajectory_controller.cpp
@@ -63,6 +67,10 @@ if(BUILD_TESTING)
   ament_add_gmock(test_forward_trajectory test/test_forward_trajectory.cpp)
   target_link_libraries(test_forward_trajectory joint_forward_trajectory_controller ros2_control_test_assets::ros2_control_test_assets)
   target_compile_definitions(test_forward_trajectory PRIVATE _USE_MATH_DEFINES)
+
+  ament_add_gmock(test_regressions test/test_regressions.cpp)
+  target_link_libraries(test_regressions joint_forward_trajectory_controller ros2_control_test_assets::ros2_control_test_assets)
+  target_compile_definitions(test_regressions PRIVATE _USE_MATH_DEFINES)
 
 endif()
 

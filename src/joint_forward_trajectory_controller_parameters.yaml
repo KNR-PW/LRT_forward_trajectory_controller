@@ -22,7 +22,7 @@ joint_forward_trajectory_controller:
   state_interfaces: {
     type: string_array,
     default_value: ["position", "velocity"],
-    description: "State interfaces provided by the hardware for all joints.",
+    description: "State interfaces provided by the hardware for all joints. ``position`` is required, ``velocity`` is optional.",
     read_only: true,
     validation: {
       unique<>: null,
@@ -83,6 +83,5 @@ joint_forward_trajectory_controller:
     default_value: 0.0, # seconds
     description: "Timeout after which the input command is considered stale.
      Timeout is counted from the end of the trajectory (the last point).
-     ``cmd_timeout`` must be greater than ``constraints.goal_time``, otherwise ignored.
      If zero, timeout is deactivated",
   }
