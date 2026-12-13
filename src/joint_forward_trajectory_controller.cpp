@@ -202,6 +202,15 @@ controller_interface::return_type JointForwardTrajectoryController::update(
 
     if (valid_point)
     {
+      if (has_velocity_command_interface_ && state_desired_.velocities.size() != dof_)
+      {
+        state_desired_.velocities.resize(dof_, 0.0);
+      }
+      if (has_effort_command_interface_ && state_desired_.effort.size() != dof_)
+      {
+        state_desired_.effort.resize(dof_, 0.0);
+      }
+
       const rclcpp::Time traj_start = traj_external_point_ptr_->time_from_start();
       // this is the time instance
       // - started with the first segment: when the first point will be reached (in the future)

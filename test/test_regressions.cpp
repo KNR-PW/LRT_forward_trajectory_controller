@@ -156,3 +156,40 @@ TEST_F(RegressionTest, partial_goal_with_nan_position_commands_holds_other_joint
   EXPECT_NEAR(joint_pos_[1], 1.5, EPS);
   EXPECT_NEAR(joint_pos_[2], 2.5, EPS);
 }
+
+//=============================================================================
+// Desired state had no effort after the trajectory end (and no velocities with "none"
+// interpolation) although the command interface exists
+//=============================================================================
+TEST_F(RegressionTest, sends_zero_effort_after_trajectory_without_effort)
+{
+  command_interface_types_ = {"position", "effort"};
+  SetUpAndActivateTrajectoryController(executor_, {}, false, INITIAL_POS_JOINTS, INITIAL_VEL_JOINTS, {5.0, 5.0, 5.0});
+
+  send(trajectory({point(0.5, {1.0, 2.0, 3.0}), point(1.0, {1.5, 2.5, 3.5})}));
+  run(10.0, 11.5);
+
+  EXPECT_NEAR(joint_pos_[0], 1.5, EPS);
+  EXPECT_NEAR(joint_pos_[2], 3.5, EPS);
+  for (size_t i = 0; i < 3; ++i)
+  {
+    EXPECT_EQ(joint_eff_[i], 0.0);
+  }
+}
+
+TEST_F(RegressionTest, sends_zero_velocity_with_no_interpolation_and_no_velocities)
+{
+  command_interface_types_ = {"position", "velocity"};
+  SetUpAndActivateTrajectoryController(
+    executor_, {rclcpp::Parameter("interpolation_method", "none")}, false, INITIAL_POS_JOINTS,
+    {5.0, 5.0, 5.0});
+
+  send(trajectory({point(0.5, {1.0, 2.0, 3.0}), point(1.0, {1.5, 2.5, 3.5})}));
+
+  run(10.0, 10.7);
+  EXPECT_NEAR(joint_pos_[0], 1.5, EPS);
+  for (size_t i = 0; i < 3; ++i)
+  {
+    EXPECT_EQ(joint_vel_[i], 0.0);
+  }
+}
