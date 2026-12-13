@@ -18,6 +18,7 @@ using trajectory_msgs::msg::JointTrajectoryPoint;
 namespace
 {
 constexpr double EPS = 1e-3;
+const double NaN = std::numeric_limits<double>::quiet_NaN();
 }  // namespace
 
 class RegressionTest : public TrajectoryControllerTest
@@ -130,4 +131,28 @@ TEST_F(RegressionTest, activates_again_after_deactivate)
   ASSERT_EQ(state.positions.size(), 3u);
   EXPECT_NEAR(state.positions[0], 0.5, EPS);
   EXPECT_NEAR(state.positions[2], 0.7, EPS);
+}
+
+//=============================================================================
+// Partial goal sent while position commands are still NaN (e.g. joint_controller references
+// before the first command) produced too short position vectors
+//=============================================================================
+TEST_F(RegressionTest, partial_goal_with_nan_position_commands_holds_other_joints)
+{
+  command_interface_types_ = {"position"};
+  joint_state_pos_ = {0.5, 1.5, 2.5};
+  SetUpAndActivateTrajectoryController(
+    executor_, {rclcpp::Parameter("allow_partial_joints_goal", true)}, false, {NaN, NaN, NaN});
+
+  send(trajectory({point(1.0, {1.0})}, {"joint1"}));
+
+  run(10.0, 10.5);
+  EXPECT_NEAR(joint_pos_[0], 0.75, EPS);
+  EXPECT_NEAR(joint_pos_[1], 1.5, EPS);
+  EXPECT_NEAR(joint_pos_[2], 2.5, EPS);
+
+  run(10.51, 11.5);
+  EXPECT_NEAR(joint_pos_[0], 1.0, EPS);
+  EXPECT_NEAR(joint_pos_[1], 1.5, EPS);
+  EXPECT_NEAR(joint_pos_[2], 2.5, EPS);
 }

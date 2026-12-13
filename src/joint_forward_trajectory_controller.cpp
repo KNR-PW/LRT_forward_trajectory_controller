@@ -788,13 +788,16 @@ void JointForwardTrajectoryController::fill_partial_goal(
         // Assume hold position with 0 velocity and effort for missing joints
         if (!it.positions.empty())
         {
-          if (
-            has_position_command_interface_ &&
-            !std::isnan(joint_command_interface_[0][index].get().get_value()))
+          // copy last command if cmd interface exists
+          double position = has_position_command_interface_
+                              ? joint_command_interface_[0][index].get().get_value()
+                              : std::numeric_limits<double>::quiet_NaN();
+          // NaN until the first command is written
+          if (std::isnan(position) && has_position_state_interface_)
           {
-            // copy last command if cmd interface exists
-            it.positions.push_back(joint_command_interface_[0][index].get().get_value());
+            position = joint_state_interface_[0][index].get().get_value();
           }
+          it.positions.push_back(position);
         }
         if (!it.velocities.empty())
         {
