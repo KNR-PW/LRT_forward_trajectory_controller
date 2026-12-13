@@ -62,6 +62,20 @@ public:
     }
   }
 
+  rclcpp_lifecycle::State reactivate(
+    const std::vector<double> & initial_pos = INITIAL_POS_JOINTS,
+    const std::vector<double> & initial_vel = INITIAL_VEL_JOINTS,
+    const std::vector<double> & initial_eff = INITIAL_EFF_JOINTS)
+  {
+    EXPECT_EQ(traj_controller_->get_node()->deactivate().id(), State::PRIMARY_STATE_INACTIVE);
+    pos_cmd_interfaces_.clear();
+    vel_cmd_interfaces_.clear();
+    eff_cmd_interfaces_.clear();
+    pos_state_interfaces_.clear();
+    vel_state_interfaces_.clear();
+    return ActivateTrajectoryController(initial_pos, initial_vel, initial_eff);
+  }
+
   rclcpp::executors::SingleThreadedExecutor executor_;
 };
 
@@ -97,4 +111,23 @@ TEST_F(RegressionTest, activates_with_velocity_command_and_position_state_interf
   EXPECT_NEAR(joint_pos_[0], 1.0, EPS);
   EXPECT_NEAR(joint_pos_[1], 2.0, EPS);
   EXPECT_NEAR(joint_pos_[2], 3.0, EPS);
+}
+
+//=============================================================================
+// State interfaces were not cleared on deactivate, so activating again failed
+//=============================================================================
+TEST_F(RegressionTest, activates_again_after_deactivate)
+{
+  command_interface_types_ = {"position"};
+  SetUpAndActivateTrajectoryController(executor_);
+  ASSERT_EQ(traj_controller_->get_state().id(), State::PRIMARY_STATE_ACTIVE);
+
+  joint_state_pos_ = {0.5, 0.6, 0.7};
+  ASSERT_EQ(reactivate().id(), State::PRIMARY_STATE_ACTIVE);
+
+  run(10.0, 10.0);
+  const auto state = traj_controller_->get_state_current();
+  ASSERT_EQ(state.positions.size(), 3u);
+  EXPECT_NEAR(state.positions[0], 0.5, EPS);
+  EXPECT_NEAR(state.positions[2], 0.7, EPS);
 }

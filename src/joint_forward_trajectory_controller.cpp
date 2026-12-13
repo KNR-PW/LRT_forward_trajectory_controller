@@ -628,6 +628,7 @@ controller_interface::CallbackReturn JointForwardTrajectoryController::on_deacti
   for (size_t index = 0; index < allowed_interface_types_.size(); ++index)
   {
     joint_command_interface_[index].clear();
+    joint_state_interface_[index].clear();
   }
   release_interfaces();
 
