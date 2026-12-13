@@ -356,19 +356,18 @@ void JointForwardTrajectoryController::query_state_service(
     response->success = trajectory.sample(
       static_cast<rclcpp::Time>(request->time), interpolation_method_, state_requested,
       start_segment_itr, end_segment_itr);
-    // If the requested sample time precedes the trajectory finish time respond as failure
+    // If the requested sample time is after the trajectory end respond as failure
     if (response->success)
     {
       if (end_segment_itr == trajectory.end())
       {
-        RCLCPP_ERROR(logger, "Requested sample time precedes the current trajectory end time.");
+        RCLCPP_ERROR(logger, "Requested sample time is later than the current trajectory end time.");
         response->success = false;
       }
     }
     else
     {
-      RCLCPP_ERROR(
-        logger, "Requested sample time is earlier than the current trajectory start time.");
+      RCLCPP_ERROR(logger, "Current trajectory has no points.");
     }
   }
   else
