@@ -345,14 +345,15 @@ void JointForwardTrajectoryController::query_state_service(
   trajectory_msgs::msg::JointTrajectoryPoint state_requested = last_commanded_state_;
   if (has_active_trajectory())
   {
+    Trajectory trajectory = traj_external_point_ptr_->copy_for_sampling();
     TrajectoryPointConstIter start_segment_itr, end_segment_itr;
-    response->success = traj_external_point_ptr_->sample(
+    response->success = trajectory.sample(
       static_cast<rclcpp::Time>(request->time), interpolation_method_, state_requested,
       start_segment_itr, end_segment_itr);
     // If the requested sample time precedes the trajectory finish time respond as failure
     if (response->success)
     {
-      if (end_segment_itr == traj_external_point_ptr_->end())
+      if (end_segment_itr == trajectory.end())
       {
         RCLCPP_ERROR(logger, "Requested sample time precedes the current trajectory end time.");
         response->success = false;

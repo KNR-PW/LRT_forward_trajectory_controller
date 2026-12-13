@@ -193,3 +193,29 @@ TEST_F(RegressionTest, sends_zero_velocity_with_no_interpolation_and_no_velociti
     EXPECT_EQ(joint_vel_[i], 0.0);
   }
 }
+
+//=============================================================================
+// query_state service sampled the trajectory executed in update(), so asking about a future
+// time made the controller jump to the end of the trajectory
+//=============================================================================
+TEST_F(RegressionTest, query_state_does_not_change_executed_trajectory)
+{
+  command_interface_types_ = {"position"};
+  SetUpAndActivateTrajectoryController(executor_);
+
+  send(trajectory(
+    {point(1.0, {1.0, 1.0, 1.0}), point(2.0, {2.0, 2.0, 2.0}), point(3.0, {3.0, 3.0, 3.0})}));
+  run(10.0, 11.5);
+  EXPECT_NEAR(joint_pos_[0], 1.5, EPS);
+
+  auto request = std::make_shared<control_msgs::srv::QueryTrajectoryState::Request>();
+  auto response = std::make_shared<control_msgs::srv::QueryTrajectoryState::Response>();
+  request->time = ros_time(12.5);
+  traj_controller_->query_state_service(request, response);
+  EXPECT_TRUE(response->success);
+  ASSERT_EQ(response->position.size(), 3u);
+  EXPECT_NEAR(response->position[0], 2.5, EPS);
+
+  run(11.51, 11.51);
+  EXPECT_NEAR(joint_pos_[0], 1.51, EPS);
+}

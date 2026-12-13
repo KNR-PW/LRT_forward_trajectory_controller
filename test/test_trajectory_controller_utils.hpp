@@ -54,6 +54,7 @@ public:
   using joint_forward_trajectory_controller::JointForwardTrajectoryController::JointForwardTrajectoryController;
   using joint_forward_trajectory_controller::JointForwardTrajectoryController::validate_trajectory_msg;
   using joint_forward_trajectory_controller::JointForwardTrajectoryController::topic_callback;
+  using joint_forward_trajectory_controller::JointForwardTrajectoryController::query_state_service;
 
   controller_interface::CallbackReturn on_configure(
     const rclcpp_lifecycle::State & previous_state) override

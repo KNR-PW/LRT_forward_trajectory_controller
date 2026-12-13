@@ -148,6 +148,10 @@ public:
     return trajectory_msg_;
   }
 
+  /// Deep copy, which can be sampled without modifying this trajectory (sample() is not const)
+  JOINT_FORWARD_TRAJECTORY_CONTROLLER_PUBLIC
+  Trajectory copy_for_sampling() const;
+
   JOINT_FORWARD_TRAJECTORY_CONTROLLER_PUBLIC
   bool is_sampled_already() const { return sampled_already_; }
 

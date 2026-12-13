@@ -329,6 +329,18 @@ TrajectoryPointConstIter Trajectory::end() const
   return trajectory_msg_->points.end();
 }
 
+Trajectory Trajectory::copy_for_sampling() const
+{
+  Trajectory copy(*this);
+  if (trajectory_msg_)
+  {
+    copy.trajectory_msg_ =
+      std::make_shared<trajectory_msgs::msg::JointTrajectory>(*trajectory_msg_);
+  }
+  copy.last_sample_idx_ = 0;
+  return copy;
+}
+
 rclcpp::Time Trajectory::time_from_start() const { return trajectory_start_time_; }
 
 bool Trajectory::has_trajectory_msg() const { return trajectory_msg_.get() != nullptr; }
