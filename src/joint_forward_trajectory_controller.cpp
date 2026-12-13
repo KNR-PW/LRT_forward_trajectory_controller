@@ -593,6 +593,7 @@ controller_interface::CallbackReturn JointForwardTrajectoryController::on_activa
 
   read_state_from_state_interfaces(state_current_);
   read_state_from_state_interfaces(last_commanded_state_);
+  last_commanded_time_ = rclcpp::Time(0, 0, get_node()->get_clock()->get_clock_type());
   // The controller should start by holding position at the beginning of active state
   // add_new_trajectory_msg(set_hold_position());
   // rt_is_holding_ = true;

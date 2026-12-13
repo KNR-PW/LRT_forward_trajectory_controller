@@ -304,3 +304,25 @@ TEST_F(RegressionTest, requires_position_state_interface)
       {rclcpp::Parameter("state_interfaces", std::vector<std::string>{})}),
     controller_interface::return_type::ERROR);
 }
+
+//=============================================================================
+// With interpolate_from_desired_state the first trajectory after activating again was
+// interpolated from the time of the last command before deactivation, so it jumped
+//=============================================================================
+TEST_F(RegressionTest, interpolates_from_activation_time_after_activating_again)
+{
+  command_interface_types_ = {"position"};
+  SetUpAndActivateTrajectoryController(
+    executor_, {rclcpp::Parameter("interpolate_from_desired_state", true)});
+
+  send(trajectory({point(1.0, {1.0, 1.0, 1.0})}));
+  run(10.0, 11.5);
+  EXPECT_NEAR(joint_pos_[0], 1.0, EPS);
+
+  joint_state_pos_ = {1.0, 1.0, 1.0};
+  ASSERT_EQ(reactivate().id(), State::PRIMARY_STATE_ACTIVE);
+
+  send(trajectory({point(1.0, {2.0, 2.0, 2.0})}));
+  run(100.0, 100.5);
+  EXPECT_NEAR(joint_pos_[0], 1.5, EPS);
+}
