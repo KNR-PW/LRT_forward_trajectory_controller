@@ -64,6 +64,10 @@ if(BUILD_TESTING)
   target_link_libraries(test_forward_trajectory joint_forward_trajectory_controller ros2_control_test_assets::ros2_control_test_assets)
   target_compile_definitions(test_forward_trajectory PRIVATE _USE_MATH_DEFINES)
 
+  ament_add_gmock(test_regressions test/test_regressions.cpp)
+  target_link_libraries(test_regressions joint_forward_trajectory_controller ros2_control_test_assets::ros2_control_test_assets)
+  target_compile_definitions(test_regressions PRIVATE _USE_MATH_DEFINES)
+
 endif()
 
 

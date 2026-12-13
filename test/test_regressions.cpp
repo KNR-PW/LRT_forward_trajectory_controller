@@ -1,0 +1,100 @@
+// Copyright 2026 LRT
+// Licensed under the Apache License, Version 2.0
+
+#include <cmath>
+#include <limits>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "gtest/gtest.h"
+#include "test_trajectory_controller_utils.hpp"
+
+using lifecycle_msgs::msg::State;
+using test_trajectory_controllers::TrajectoryControllerTest;
+using trajectory_msgs::msg::JointTrajectory;
+using trajectory_msgs::msg::JointTrajectoryPoint;
+
+namespace
+{
+constexpr double EPS = 1e-3;
+}  // namespace
+
+class RegressionTest : public TrajectoryControllerTest
+{
+public:
+  // controller_manager calls update() with the ROS time of its node
+  static rclcpp::Time ros_time(double seconds)
+  {
+    return rclcpp::Time(static_cast<int64_t>(seconds * 1e9), RCL_ROS_TIME);
+  }
+
+  static JointTrajectoryPoint point(
+    double time_from_start, const std::vector<double> & positions,
+    const std::vector<double> & velocities = {}, const std::vector<double> & effort = {})
+  {
+    JointTrajectoryPoint p;
+    p.time_from_start = rclcpp::Duration::from_seconds(time_from_start);
+    p.positions = positions;
+    p.velocities = velocities;
+    p.effort = effort;
+    return p;
+  }
+
+  std::shared_ptr<JointTrajectory> trajectory(
+    const std::vector<JointTrajectoryPoint> & points,
+    const std::vector<std::string> & joint_names = {}) const
+  {
+    auto msg = std::make_shared<JointTrajectory>();
+    msg->header.stamp = rclcpp::Time(0, 0);
+    msg->joint_names = joint_names.empty() ? joint_names_ : joint_names;
+    msg->points = points;
+    return msg;
+  }
+
+  void send(const std::shared_ptr<JointTrajectory> & msg) { traj_controller_->topic_callback(msg); }
+
+  void run(double start, double end, double period = 0.01)
+  {
+    for (double t = start; t <= end + 1e-9; t += period)
+    {
+      traj_controller_->update(ros_time(t), rclcpp::Duration::from_seconds(period));
+    }
+  }
+
+  rclcpp::executors::SingleThreadedExecutor executor_;
+};
+
+//=============================================================================
+// State interface flags were set from command_interfaces instead of state_interfaces
+//=============================================================================
+TEST_F(RegressionTest, reads_velocity_state_without_velocity_command_interface)
+{
+  command_interface_types_ = {"position"};
+  joint_state_vel_ = {0.1, 0.2, 0.3};
+  SetUpAndActivateTrajectoryController(
+    executor_, {rclcpp::Parameter("state_interfaces", std::vector<std::string>{"position", "velocity"})});
+
+  run(10.0, 10.0);
+
+  const auto state = traj_controller_->get_state_current();
+  ASSERT_EQ(state.velocities.size(), 3u);
+  EXPECT_NEAR(state.velocities[0], 0.1, EPS);
+  EXPECT_NEAR(state.velocities[1], 0.2, EPS);
+  EXPECT_NEAR(state.velocities[2], 0.3, EPS);
+}
+
+TEST_F(RegressionTest, activates_with_velocity_command_and_position_state_interface)
+{
+  command_interface_types_ = {"position", "velocity"};
+  SetUpAndActivateTrajectoryController(
+    executor_, {rclcpp::Parameter("state_interfaces", std::vector<std::string>{"position"})});
+  ASSERT_EQ(traj_controller_->get_state().id(), State::PRIMARY_STATE_ACTIVE);
+
+  send(trajectory({point(1.0, {1.0, 2.0, 3.0})}));
+  run(10.0, 11.5);
+
+  EXPECT_NEAR(joint_pos_[0], 1.0, EPS);
+  EXPECT_NEAR(joint_pos_[1], 2.0, EPS);
+  EXPECT_NEAR(joint_pos_[2], 3.0, EPS);
+}

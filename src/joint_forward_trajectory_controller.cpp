@@ -285,6 +285,8 @@ void JointForwardTrajectoryController::read_state_from_state_interfaces(JointTra
   auto assign_point_from_state_interface =
     [&](std::vector<double> & trajectory_point_interface, const auto & joint_interface)
   {
+    // point is sized for command interfaces, state interfaces can differ from them
+    trajectory_point_interface.resize(dof_);
     for (size_t index = 0; index < dof_; ++index)
     {
 	  trajectory_point_interface[index] =joint_interface[index].get().get_value();
@@ -421,12 +423,12 @@ controller_interface::CallbackReturn JointForwardTrajectoryController::on_config
   has_effort_command_interface_ =
     contains_interface_type(params_.command_interfaces, hardware_interface::HW_IF_EFFORT);
 
-has_position_state_interface_ =
-    contains_interface_type(params_.command_interfaces, hardware_interface::HW_IF_POSITION);
+  has_position_state_interface_ =
+    contains_interface_type(params_.state_interfaces, hardware_interface::HW_IF_POSITION);
   has_velocity_state_interface_ =
-    contains_interface_type(params_.command_interfaces, hardware_interface::HW_IF_VELOCITY);
+    contains_interface_type(params_.state_interfaces, hardware_interface::HW_IF_VELOCITY);
   has_effort_state_interface_ =
-    contains_interface_type(params_.command_interfaces, hardware_interface::HW_IF_EFFORT);
+    contains_interface_type(params_.state_interfaces, hardware_interface::HW_IF_EFFORT);
 
   // Validation of combinations of state and velocity together have to be done
   // here because the parameter validators only deal with each parameter

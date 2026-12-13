@@ -53,6 +53,7 @@ class TestableJointForwardTrajectoryController
 public:
   using joint_forward_trajectory_controller::JointForwardTrajectoryController::JointForwardTrajectoryController;
   using joint_forward_trajectory_controller::JointForwardTrajectoryController::validate_trajectory_msg;
+  using joint_forward_trajectory_controller::JointForwardTrajectoryController::topic_callback;
 
   controller_interface::CallbackReturn on_configure(
     const rclcpp_lifecycle::State & previous_state) override
@@ -118,6 +119,7 @@ public:
 
   double get_cmd_timeout() { return cmd_timeout_; }
 
+  trajectory_msgs::msg::JointTrajectoryPoint get_state_current() const { return state_current_; }
   trajectory_msgs::msg::JointTrajectoryPoint get_state_feedback() { return last_commanded_state_; }
   trajectory_msgs::msg::JointTrajectoryPoint get_state_reference() { return state_desired_; }
   trajectory_msgs::msg::JointTrajectoryPoint get_state_error() { 
