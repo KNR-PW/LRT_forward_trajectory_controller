@@ -325,6 +325,14 @@ void JointForwardTrajectoryController::read_state_from_state_interfaces(JointTra
   if (has_effort_command_interface_)
   {
     assign_point_from_command_interface(state.effort, joint_command_interface_[2]);
+    // NaN until the first command is written
+    for (auto & effort : state.effort)
+    {
+      if (std::isnan(effort))
+      {
+        effort = 0.0;
+      }
+    }
   }
 }
 

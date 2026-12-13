@@ -246,3 +246,21 @@ TEST_F(RegressionTest, hold_position_has_no_velocity_and_effort_after_success)
     EXPECT_EQ(hold_point.effort[i], 0.0);
   }
 }
+
+//=============================================================================
+// Effort command interface is NaN before the first command, it was used as the initial state
+//=============================================================================
+TEST_F(RegressionTest, interpolates_effort_from_zero_when_effort_command_is_nan)
+{
+  command_interface_types_ = {"position", "effort"};
+  SetUpAndActivateTrajectoryController(
+    executor_, {}, false, INITIAL_POS_JOINTS, INITIAL_VEL_JOINTS, {NaN, NaN, NaN});
+
+  send(trajectory({point(1.0, {1.0, 2.0, 3.0}, {}, {2.0, 2.0, 2.0})}));
+  run(10.0, 10.5);
+
+  for (size_t i = 0; i < 3; ++i)
+  {
+    EXPECT_NEAR(joint_eff_[i], 1.0, EPS);
+  }
+}
