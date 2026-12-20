@@ -135,8 +135,6 @@ controller_interface::return_type JointForwardTrajectoryController::update(
   }
   auto logger = this->get_node()->get_logger();
 
-  read_state_from_state_interfaces(state_current_);
-
   // update dynamic parameters
   if (param_listener_->is_old(params_))
   {
@@ -202,6 +200,15 @@ controller_interface::return_type JointForwardTrajectoryController::update(
 
     if (valid_point)
     {
+      if (has_velocity_command_interface_ && state_desired_.velocities.size() != dof_)
+      {
+        state_desired_.velocities.resize(dof_, 0.0);
+      }
+      if (has_effort_command_interface_ && state_desired_.effort.size() != dof_)
+      {
+        state_desired_.effort.resize(dof_, 0.0);
+      }
+
       const rclcpp::Time traj_start = traj_external_point_ptr_->time_from_start();
       // this is the time instance
       // - started with the first segment: when the first point will be reached (in the future)
@@ -214,7 +221,6 @@ controller_interface::return_type JointForwardTrajectoryController::update(
       const bool before_last_point = end_segment_itr != traj_external_point_ptr_->end();
 
       // have we reached the end, are not holding position, and is a timeout configured?
-      // Check independently of other tolerances
       if (
         !before_last_point && !rt_is_holding_ && cmd_timeout_ > 0.0 &&
         time_difference > cmd_timeout_)
@@ -285,6 +291,8 @@ void JointForwardTrajectoryController::read_state_from_state_interfaces(JointTra
   auto assign_point_from_state_interface =
     [&](std::vector<double> & trajectory_point_interface, const auto & joint_interface)
   {
+    // point is sized for command interfaces, state interfaces can differ from them
+    trajectory_point_interface.resize(dof_);
     for (size_t index = 0; index < dof_; ++index)
     {
 	  trajectory_point_interface[index] =joint_interface[index].get().get_value();
@@ -314,6 +322,14 @@ void JointForwardTrajectoryController::read_state_from_state_interfaces(JointTra
   if (has_effort_command_interface_)
   {
     assign_point_from_command_interface(state.effort, joint_command_interface_[2]);
+    // NaN until the first command is written
+    for (auto & effort : state.effort)
+    {
+      if (std::isnan(effort))
+      {
+        effort = 0.0;
+      }
+    }
   }
 }
 
@@ -334,23 +350,23 @@ void JointForwardTrajectoryController::query_state_service(
   trajectory_msgs::msg::JointTrajectoryPoint state_requested = last_commanded_state_;
   if (has_active_trajectory())
   {
+    Trajectory trajectory = traj_external_point_ptr_->copy_for_sampling();
     TrajectoryPointConstIter start_segment_itr, end_segment_itr;
-    response->success = traj_external_point_ptr_->sample(
+    response->success = trajectory.sample(
       static_cast<rclcpp::Time>(request->time), interpolation_method_, state_requested,
       start_segment_itr, end_segment_itr);
-    // If the requested sample time precedes the trajectory finish time respond as failure
+    // If the requested sample time is after the trajectory end respond as failure
     if (response->success)
     {
-      if (end_segment_itr == traj_external_point_ptr_->end())
+      if (end_segment_itr == trajectory.end())
       {
-        RCLCPP_ERROR(logger, "Requested sample time precedes the current trajectory end time.");
+        RCLCPP_ERROR(logger, "Requested sample time is later than the current trajectory end time.");
         response->success = false;
       }
     }
     else
     {
-      RCLCPP_ERROR(
-        logger, "Requested sample time is earlier than the current trajectory start time.");
+      RCLCPP_ERROR(logger, "Current trajectory has no points.");
     }
   }
   else
@@ -391,8 +407,8 @@ controller_interface::CallbackReturn JointForwardTrajectoryController::on_config
 
   if (params_.joints.empty())
   {
-    // TODO(destogl): is this correct? Can we really move-on if no joint names are not provided?
-    RCLCPP_WARN(logger, "'joints' parameter is empty.");
+    RCLCPP_ERROR(logger, "'joints' parameter is empty.");
+    return CallbackReturn::FAILURE;
   }
 
   if (params_.command_interfaces.empty())
@@ -421,12 +437,12 @@ controller_interface::CallbackReturn JointForwardTrajectoryController::on_config
   has_effort_command_interface_ =
     contains_interface_type(params_.command_interfaces, hardware_interface::HW_IF_EFFORT);
 
-has_position_state_interface_ =
-    contains_interface_type(params_.command_interfaces, hardware_interface::HW_IF_POSITION);
+  has_position_state_interface_ =
+    contains_interface_type(params_.state_interfaces, hardware_interface::HW_IF_POSITION);
   has_velocity_state_interface_ =
-    contains_interface_type(params_.command_interfaces, hardware_interface::HW_IF_VELOCITY);
+    contains_interface_type(params_.state_interfaces, hardware_interface::HW_IF_VELOCITY);
   has_effort_state_interface_ =
-    contains_interface_type(params_.command_interfaces, hardware_interface::HW_IF_EFFORT);
+    contains_interface_type(params_.state_interfaces, hardware_interface::HW_IF_EFFORT);
 
   // Validation of combinations of state and velocity together have to be done
   // here because the parameter validators only deal with each parameter
@@ -573,6 +589,7 @@ controller_interface::CallbackReturn JointForwardTrajectoryController::on_activa
 
   read_state_from_state_interfaces(state_current_);
   read_state_from_state_interfaces(last_commanded_state_);
+  last_commanded_time_ = rclcpp::Time(0, 0, get_node()->get_clock()->get_clock_type());
   // The controller should start by holding position at the beginning of active state
   // add_new_trajectory_msg(set_hold_position());
   // rt_is_holding_ = true;
@@ -626,6 +643,7 @@ controller_interface::CallbackReturn JointForwardTrajectoryController::on_deacti
   for (size_t index = 0; index < allowed_interface_types_.size(); ++index)
   {
     joint_command_interface_[index].clear();
+    joint_state_interface_[index].clear();
   }
   release_interfaces();
 
@@ -785,13 +803,16 @@ void JointForwardTrajectoryController::fill_partial_goal(
         // Assume hold position with 0 velocity and effort for missing joints
         if (!it.positions.empty())
         {
-          if (
-            has_position_command_interface_ &&
-            !std::isnan(joint_command_interface_[0][index].get().get_value()))
+          // copy last command if cmd interface exists
+          double position = has_position_command_interface_
+                              ? joint_command_interface_[0][index].get().get_value()
+                              : std::numeric_limits<double>::quiet_NaN();
+          // NaN until the first command is written
+          if (std::isnan(position) && has_position_state_interface_)
           {
-            // copy last command if cmd interface exists
-            it.positions.push_back(joint_command_interface_[0][index].get().get_value());
+            position = joint_state_interface_[0][index].get().get_value();
           }
+          it.positions.push_back(position);
         }
         if (!it.velocities.empty())
         {
@@ -965,13 +986,21 @@ bool JointForwardTrajectoryController::validate_trajectory_msg(
     // This currently supports only position, velocity and effort inputs
     if (params_.allow_integration_in_goal_trajectories)
     {
-      if (
-        points[i].positions.empty() && points[i].velocities.empty() &&
-        points[i].effort.empty())
+      if (points[i].positions.empty() && points[i].velocities.empty())
       {
         RCLCPP_ERROR(
           get_node()->get_logger(),
-          "The given trajectory has no position, velocity, or effort points.");
+          "The given trajectory has no position or velocity points.");
+        return false;
+      }
+      if (
+        interpolation_method_ == interpolation_methods::InterpolationMethod::NONE &&
+        points[i].positions.empty())
+      {
+        RCLCPP_ERROR(
+          get_node()->get_logger(),
+          "The given trajectory has no position points, which are required with 'none' "
+          "interpolation.");
         return false;
       }
       const bool position_error =
@@ -1024,7 +1053,13 @@ std::shared_ptr<trajectory_msgs::msg::JointTrajectory>
 JointForwardTrajectoryController::set_hold_position()
 {
   // Command to stay at current position
-  hold_position_msg_ptr_->points[0].positions = last_commanded_state_.positions;
+  auto & hold_point = hold_position_msg_ptr_->points[0];
+  hold_point.positions = last_commanded_state_.positions;
+  // set_success_trajectory_point() may have left velocities and effort here
+  hold_point.velocities.assign(has_velocity_command_interface_ ? dof_ : 0, 0.0);
+  hold_point.accelerations.clear();
+  hold_point.effort.assign(has_effort_command_interface_ ? dof_ : 0, 0.0);
+  hold_point.time_from_start = rclcpp::Duration(0, 0);
 
   rt_is_holding_ = true;
 

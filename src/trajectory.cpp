@@ -171,6 +171,10 @@ bool Trajectory::sample(
   {
     output_state.accelerations.resize(output_state.positions.size(), 0.0);
   }
+  if (output_state.effort.empty())
+  {
+    output_state.effort.resize(output_state.positions.size(), 0.0);
+  }
   return true;
 }
 
@@ -202,12 +206,12 @@ void Trajectory::interpolate_between_points(
   if (duration_so_far.seconds() < 0.0)
   {
     duration_so_far = rclcpp::Duration::from_seconds(0.0);
-    has_velocity  = has_effort=false;
+    has_velocity = false;
   }
   if (duration_so_far.seconds() > duration_btwn_points.seconds())
   {
     duration_so_far = duration_btwn_points;
-    has_velocity  = has_effort=false;
+    has_velocity = false;
   }
 
   double t[6];
@@ -323,6 +327,18 @@ TrajectoryPointConstIter Trajectory::end() const
   THROW_ON_NULLPTR(trajectory_msg_)
 
   return trajectory_msg_->points.end();
+}
+
+Trajectory Trajectory::copy_for_sampling() const
+{
+  Trajectory copy(*this);
+  if (trajectory_msg_)
+  {
+    copy.trajectory_msg_ =
+      std::make_shared<trajectory_msgs::msg::JointTrajectory>(*trajectory_msg_);
+  }
+  copy.last_sample_idx_ = 0;
+  return copy;
 }
 
 rclcpp::Time Trajectory::time_from_start() const { return trajectory_start_time_; }

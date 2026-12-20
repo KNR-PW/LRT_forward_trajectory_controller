@@ -155,6 +155,10 @@ joint_forward_trajectory_controller:
             - velocity
             - effort
 
+        state_interfaces:
+            - position
+            - velocity
+
         allow_partial_joints_goal: false
         allow_integration_in_goal_trajectories: false
         action_monitor_rate: 20.0
@@ -177,6 +181,10 @@ joint_forward_trajectory_controller:
 - `["position","effort"]`
 
 - `["position","velocity","effort"]`
+
+
+
+#### `state_interfaces` - state interfaces read from the hardware for all joints, used as the starting point of a new trajectory. `position` is required, `velocity` is optional (default: `["position","velocity"]`).
 
 
 
